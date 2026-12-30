@@ -12,7 +12,12 @@ type PendingRequest = {
 
 let worker: Worker | null = null
 let nextId = 1
+let localSttReady = false
 const pending = new Map<number, PendingRequest>()
+
+export function isLocalSttReady(): boolean {
+  return localSttReady
+}
 
 function getWorker(): Worker {
   if (!worker) {
@@ -36,6 +41,7 @@ function getWorker(): Worker {
       }
       pending.delete(id)
       if (type === 'loaded') {
+        localSttReady = true
         req.resolve('')
       } else if (type === 'result') {
         req.resolve(text ?? '')
