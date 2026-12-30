@@ -29,11 +29,6 @@ import {
   gradeEnglishAnswer,
 } from '../lib/grading'
 import {
-  isLocalSttReady,
-  recordAudioForWhisper,
-  transcribeWithLocalStt,
-} from '../lib/localStt'
-import {
   cancelSpeech,
   expandInitialsForSpeech,
   getSpeechRecognitionCtor,
@@ -323,53 +318,6 @@ export function OralTestView({ onGoToVocab, isActive }: OralTestViewProps) {
 
   const startListening = useCallback(
     (wordObj: VocabWord, fromRadio: boolean, token: number) => {
-      if (isLocalSttReady()) {
-        stopRecognition()
-        gradedRef.current = false
-        transcriptRef.current = ''
-        setLiveTranscript('')
-        setLastResult(null)
-        setMicError(null)
-        attemptStartRef.current = Date.now()
-        setMicStatus('listening')
-        gooseReact({ pose: 'curious', bubble: 'Whisper로 듣는 중...', speak: false })
-        playMicStartBeep()
-
-        const lang: 'en' | 'ko' = quizDirection === 'ko-to-en' ? 'en' : 'ko'
-        void (async () => {
-          try {
-            const recorder = await recordAudioForWhisper(3500)
-            await new Promise((r) => window.setTimeout(r, 3500))
-            if (runTokenRef.current !== token) {
-              recorder.cancel()
-              return
-            }
-            const audio = await recorder.stop()
-            if (runTokenRef.current !== token) return
-            setLiveTranscript('음성 분석 중...')
-            const text = await transcribeWithLocalStt(audio, lang)
-            if (runTokenRef.current !== token) return
-            const cleaned = text.trim()
-            transcriptRef.current = cleaned
-            setLiveTranscript(cleaned)
-            if (cleaned) {
-              void finalizeGrade(cleaned, wordObj, fromRadio, token)
-            } else if (fromRadio) {
-              void finalizeGrade('', wordObj, true, token)
-            } else {
-              setMicError('음성이 감지되지 않았습니다. 다시 눌러 말해 주세요.')
-              setMicStatus('idle')
-            }
-          } catch {
-            if (runTokenRef.current !== token) return
-            setMicError('로컬 Whisper 음성 인식 중 오류가 발생했습니다.')
-            setMicStatus('idle')
-            if (fromRadio) setRadioActive(false)
-          }
-        })()
-        return
-      }
-
       if (!srSupported) {
         setMicError('이 브라우저는 음성 인식을 지원하지 않습니다. 아래 입력창을 사용해 주세요.')
         setMicStatus('idle')

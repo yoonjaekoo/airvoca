@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, Download, Eye, EyeOff, KeyRound, Trash2, Volume2 } from 'lucide-react'
-import { preloadLocalStt } from '../lib/localStt'
+import { Check, Eye, EyeOff, KeyRound, Trash2, Volume2 } from 'lucide-react'
 import {
   getVoicesReady,
   isKoreanVoice,
@@ -43,36 +42,6 @@ export function SettingsView() {
 
   const [koVoices, setKoVoices] = useState<SpeechSynthesisVoice[]>([])
   const [selectedKoVoice, setSelectedKoVoice] = useState('')
-
-  const [sttStatus, setSttStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
-  const [sttProgress, setSttProgress] = useState(0)
-  const [sttFile, setSttFile] = useState('')
-  const [sttError, setSttError] = useState<string | null>(null)
-
-  const handleDownloadWhisper = async () => {
-    setSttStatus('loading')
-    setSttError(null)
-    setSttProgress(0)
-    try {
-      await preloadLocalStt((p) => {
-        if (typeof p.progress === 'number') {
-          setSttProgress(Math.round(p.progress))
-        }
-        if (p.file) setSttFile(p.file)
-      })
-      setSttStatus('ready')
-      setSttProgress(100)
-      gooseReact({
-        pose: 'calm',
-        bubble: '로컬 Whisper 모델 설치 완료!',
-        speak: false,
-        resetAfterMs: 2600,
-      })
-    } catch (err) {
-      setSttStatus('error')
-      setSttError(err instanceof Error ? err.message : '모델 다운로드에 실패했습니다.')
-    }
-  }
 
   useEffect(() => {
     let active = true
@@ -266,61 +235,6 @@ export function SettingsView() {
             </p>
           )}
         </div>
-      </div>
-
-      {/* Local Whisper STT model install */}
-      <div
-        style={{ animationDelay: '85ms' }}
-        className="motion-stagger rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 sm:p-6"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              로컬 음성인식 모델 (Whisper)
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
-              기기 내에서 오프라인으로 영어/한국어 음성을 인식하는 양자화 모델(<code className="text-[var(--text-secondary)]">whisper-tiny · q8</code>, 약 40MB)입니다. 최초 1회 다운로드 후 브라우저 캐시에 저장됩니다.
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={sttStatus === 'loading'}
-            onClick={() => void handleDownloadWhisper()}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-raised)] px-3 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-raised-hover)] disabled:opacity-60"
-          >
-            {sttStatus === 'ready' ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-400" strokeWidth={2} />
-                설치됨
-              </>
-            ) : (
-              <>
-                <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
-                {sttStatus === 'loading' ? `설치 중 ${sttProgress}%` : '모델 설치'}
-              </>
-            )}
-          </button>
-        </div>
-
-        {sttStatus === 'loading' && (
-          <div className="mt-4">
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-deep)]">
-              <div
-                className="h-full bg-[var(--accent)] transition-all duration-200"
-                style={{ width: `${Math.max(4, sttProgress)}%` }}
-              />
-            </div>
-            {sttFile && (
-              <p className="mt-1.5 truncate font-mono-num text-[11px] text-[var(--text-muted)]">
-                {sttFile}
-              </p>
-            )}
-          </div>
-        )}
-
-        {sttStatus === 'error' && sttError && (
-          <p className="mt-3 text-xs text-rose-400">{sttError}</p>
-        )}
       </div>
 
       {/* Session history */}
